@@ -1661,6 +1661,24 @@ class Dirtable(object):
             if h:
                 h.close()
                 h.IsValid = False
+        if self.path == '.' and isinstance(self.boot, boot_fat32):
+            stream = self.boot.stream
+            if stream.mode != 'rb':
+                sector = self.boot.wFSISector
+                if 0 < sector < self.boot.wReservedSectors:
+                    offsets = [sector]
+                    backup = self.boot.wBootCopySector + sector
+                    if self.boot.wBootCopySector and backup < self.boot.wReservedSectors:
+                        offsets.append(backup)
+                    for sector in offsets:
+                        offset = sector * self.boot.wBytesPerSector
+                        stream.seek(offset)
+                        info = bytearray(stream.read(512))
+                        if (info[:4] == b'RRaA' and info[484:488] == b'rrAa'
+                                and info[508:512] == b'\x00\x00\x55\xaa'):
+                            struct.pack_into('<II', info, 488, self.fat.free_clusters, 0xFFFFFFFF)
+                            stream.seek(offset)
+                            stream.write(info)
 
     def map_compact(self):
         "Compacts, eventually reordering, a slots map"

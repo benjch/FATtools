@@ -41,30 +41,34 @@ def rm(args):
         img = is_vdisk(arg) # object to open
         if not img: img = arg
         path = arg[len(img)+1:] # eventual path inside it
-        v = Volume.vopen(img, 'rb+')
-        # wildcard? expand src list with matching items
-        if '*' in path or '?' in path:
-            # wildcard MUST be in the normalized path last component 
-            path = os.path.normpath(path)
-            L = path.split(os.sep)
-            filt = L.pop() # assumes jolly here
-            path = os.sep.join(L) # rebuilds path part
-            if path:
-                v = v.opendir(path)
-        if not v:
-            print('Invalid path: "%s"'%arg)
-            continue
-        if filt:
-            todo=[]
-            for it in v.listdir():
-                if fnmatch.fnmatch(it, filt):
-                    todo += [it]
-            if not todo:
-                print('No matches for', filt)
+        root = v = Volume.vopen(img, 'rb+')
+        try:
+            # wildcard? expand src list with matching items
+            if '*' in path or '?' in path:
+                # wildcard MUST be in the normalized path last component
+                path = os.path.normpath(path)
+                L = path.split(os.sep)
+                filt = L.pop() # assumes jolly here
+                path = os.sep.join(L) # rebuilds path part
+                if path:
+                    v = v.opendir(path)
+            if not v:
+                print('Invalid path: "%s"'%arg)
+                continue
+            if filt:
+                todo=[]
+                for it in v.listdir():
+                    if fnmatch.fnmatch(it, filt):
+                        todo += [it]
+                if not todo:
+                    print('No matches for', filt)
+                else:
+                    _rm(v, todo)
             else:
-                _rm(v, todo)
-        else:
-            _rm(v, [path])
+                _rm(v, [path])
+        finally:
+            Volume.vclose(root)
+
 
 def create_parser(parser_create_fn=argparse.ArgumentParser,parser_create_args=None):
     help_s = """
@@ -84,7 +88,7 @@ def call(args):
         sys.exit(1)
 
     rm(args.items)
-    
+
 if __name__ == '__main__':
     par = create_parser()
     args = par.parse_args()

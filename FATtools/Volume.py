@@ -506,7 +506,7 @@ def copy_tree_between(base, dest, callback=None, attributes=None, chunk_size=1<<
             target = dest
             for subdir in subdirs:
                 target = target.mkdir(subdir)
-            fpo = target.create(os.path.basename(dst), (fpi.Entry.dwFileSize+target.boot.cluster-1)//target.boot.cluster)
+            fpo = target.create(os.path.basename(dst), ((fpi.Entry.u64DataLength if fpi.Dir.fat.exfat else fpi.Entry.dwFileSize)+target.boot.cluster-1)//target.boot.cluster)
             if callback: callback(dst) # strip base path
             while True:
                 s = fpi.read(chunk_size)
@@ -575,7 +575,7 @@ def copy_between(src_list, src_dir, dest_path, dest_dir, callback=None, attribut
             continue
         it = os.path.basename(it) # we want only file/dir name in target!
         if DEBUG&2: log("copy_between: target directory is '%s'", target)
-        fpo = target.create(it, (fpi.Entry.dwFileSize+dest_dir.boot.cluster-1)//dest_dir.boot.cluster)
+        fpo = target.create(it, ((fpi.Entry.u64DataLength if fpi.Dir.fat.exfat else fpi.Entry.dwFileSize)+dest_dir.boot.cluster-1)//dest_dir.boot.cluster)
         if DEBUG&2: log("copy_between: target file is '%s'", it)
         if callback: callback(it)
         while True:
