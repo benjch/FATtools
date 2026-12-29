@@ -205,6 +205,8 @@ def openvolume(part):
         return 'EINV'
 
     fat = FAT.FAT(part, boot.fatoffs, boot.clusters(), bitsize={'FAT12':12,'FAT16':16,'FAT32':32,'EXFAT':32}[fstyp], exfat=(fstyp=='EXFAT'))
+    if fstyp != 'EXFAT':
+        fat.offset2 = boot.fat(1)
 
     if DEBUG&2:
         log("Inited BOOT object: %s", boot)

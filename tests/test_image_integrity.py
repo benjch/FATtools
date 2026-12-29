@@ -73,6 +73,14 @@ class ImageIntegrity(unittest.TestCase):
             digest, name = line.split(None, 1)
             self.assertEqual(self.digest(out/name).hex(), digest)
 
+    def test_fat32_padded_fat_mirror(self):
+        src = self.d / 'large.img'
+        with src.open('wb') as f: f.truncate(1024**3)
+        subprocess.run(['mkfs.fat','-F','32',str(src)],check=True,capture_output=True)
+        self.corpus()
+        self.cli('cp','F*.BIN',src)
+        self.check(src)
+
     def test_fat32_multiple_rm(self):
         self.corpus(); src=self.image('source.img')
         self.cli('cp','F*.BIN',src)
